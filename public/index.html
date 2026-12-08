@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10131c" />
+  <title>Règles Vivantes — Échecs LAN</title>
+  <meta name="description" content="Jeu d'échecs multijoueur en réseau local où chaque joueur écrit une nouvelle règle par tour, compilée par une IA." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="grid-lines"></div>
+  </div>
+
+  <main id="app">
+    <section id="landingScreen" class="screen">
+      <header class="landing-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">♞</span>
+          <span class="brand-text">Règles <em>Vivantes</em></span>
+        </div>
+        <span class="pill subtle" id="lanPill">Recherche du réseau…</span>
+      </header>
+
+      <div class="landing-grid">
+        <div class="card hero-card">
+          <p class="eyebrow">Échecs expérimentaux · réseau local</p>
+          <h1>Les échecs, mais les règles s'écrivent en direct.</h1>
+          <p class="lead">
+            Affrontez un ami sur le même réseau. À chaque tour, ajoutez une règle libre :
+            l'arbitre IA la comprend, la valide et la compile pour la partie en cours.
+            Pas de cartes, pas de mana. Juste l'échiquier et votre imagination.
+          </p>
+
+          <label class="field">
+            <span>Votre pseudo</span>
+            <input id="nameInput" type="text" maxlength="20" autocomplete="nickname" placeholder="Ex. Ada" />
+          </label>
+
+          <button id="createRoomBtn" class="btn btn-primary btn-lg" type="button">
+            <span aria-hidden="true">＋</span> Créer une partie LAN
+          </button>
+
+          <div class="divider"><span>ou rejoindre</span></div>
+
+          <div class="join-row">
+            <label class="field compact">
+              <span>Code de salle</span>
+              <input id="roomCodeInput" type="text" maxlength="5" autocomplete="off" spellcheck="false" placeholder="ABC12" />
+            </label>
+            <button id="joinRoomBtn" class="btn btn-lg" type="button">Rejoindre</button>
+          </div>
+
+          <p id="landingStatus" class="form-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <aside class="landing-side">
+          <section class="card info-card">
+            <h2><span class="dot dot-live"></span> Serveur local</h2>
+            <p class="muted">Ouvrez l'une de ces adresses sur un autre appareil du même Wi-Fi / LAN.</p>
+            <ul id="addressList" class="address-list">
+              <li class="muted">Détection en cours…</li>
+            </ul>
+            <button id="copyPrimaryUrlBtn" class="btn btn-ghost btn-sm" type="button">Copier l'adresse</button>
+          </section>
+
+          <section class="card info-card">
+            <h2>Arbitre IA</h2>
+            <div id="aiBadge" class="ai-badge">Vérification…</div>
+            <p id="aiHint" class="muted">Chaque règle est testée dans un bac à sable avant d'entrer en jeu.</p>
+          </section>
+
+          <section class="card how-card">
+            <h2>Une règle par tour</h2>
+            <ol class="how-list">
+              <li><strong>Écrivez</strong> une règle en français.</li>
+              <li><strong>L'IA arbitre</strong> l'équité et compile le code.</li>
+              <li><strong>Le moteur teste</strong> la règle sur une copie du plateau.</li>
+              <li><strong>La partie continue</strong> avec la règle active.</li>
+            </ol>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="lobbyScreen" class="screen hidden">
+      <header class="landing-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">♞</span>
+          <span class="brand-text">Règles <em>Vivantes</em></span>
+        </div>
+        <button id="leaveLobbyBtn" class="btn btn-ghost btn-sm" type="button">Quitter</button>
+      </header>
+
+      <div class="lobby-card card">
+        <p class="eyebrow">Salle privée</p>
+        <h1>En attente d'un adversaire</h1>
+        <div class="room-code-display" id="lobbyRoomCode">-----</div>
+        <p class="muted">Communiquez ce code à votre adversaire sur le même réseau local.</p>
+
+        <div class="share-box">
+          <input id="lobbyLinkInput" type="text" readonly aria-label="Lien de la partie" />
+          <button id="copyLobbyLinkBtn" class="btn btn-primary" type="button">Copier le lien</button>
+        </div>
+
+        <div class="lobby-players" id="lobbyPlayers"></div>
+
+        <div class="waiting-line" id="lobbyWaiting">
+          <span class="spinner"></span>
+          <span>Le second joueur peut rejoindre depuis un autre appareil…</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen hidden">
+      <header class="topbar">
+        <div class="brand brand-small">
+          <span class="brand-mark" aria-hidden="true">♞</span>
+          <span class="brand-text">Règles <em>Vivantes</em></span>
+        </div>
+        <div class="topbar-center">
+          <span class="pill">Salle <strong id="topRoomCode">-----</strong></span>
+          <span id="connectionPill" class="pill subtle"><span class="dot"></span> Connexion</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="resignBtn" class="btn btn-danger btn-sm" type="button">Abandonner</button>
+          <button id="rematchBtn" class="btn btn-primary btn-sm hidden" type="button">Rejouer</button>
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <section class="board-column">
+          <div class="player-strip" id="topPlayerStrip">
+            <span class="player-dot" data-color="b"></span>
+            <span class="player-name" id="topPlayerName">Noirs</span>
+            <span class="player-state" id="topPlayerState">—</span>
+          </div>
+
+          <div class="board-frame">
+            <div id="board" class="board" role="grid" aria-label="Échiquier"></div>
+            <div id="boardOverlay" class="board-overlay hidden">
+              <div class="overlay-content">
+                <p class="eyebrow" id="overlayEyebrow">Partie terminée</p>
+                <h2 id="overlayTitle">Échec et mat</h2>
+                <p id="overlayText"></p>
+                <button id="overlayRematchBtn" class="btn btn-primary" type="button">Nouvelle partie</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-strip bottom" id="bottomPlayerStrip">
+            <span class="player-dot" data-color="w"></span>
+            <span class="player-name" id="bottomPlayerName">Blancs</span>
+            <span class="player-state" id="bottomPlayerState">—</span>
+          </div>
+
+          <div class="game-status-bar">
+            <span id="turnBadge" class="turn-badge">En attente…</span>
+            <span id="gameStatusText" class="game-status-text" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="card rule-card">
+            <div class="card-heading">
+              <h2>Votre règle ce tour</h2>
+              <span id="rulePhaseBadge" class="badge">—</span>
+            </div>
+            <p class="muted small">Une seule règle par tour. Elle peut être refusée sans consommer votre tour.</p>
+            <label class="field">
+              <span class="sr-only">Nouvelle règle</span>
+              <textarea id="ruleInput" maxlength="500" rows="4" placeholder="Ex. Les pions peuvent reculer d'une case."></textarea>
+            </label>
+            <div class="rule-meta">
+              <span id="ruleCounter" class="muted small">0 / 500</span>
+              <span id="ruleCooldown" class="muted small"></span>
+            </div>
+            <div class="rule-actions">
+              <button id="submitRuleBtn" class="btn btn-primary" type="button">Soumettre à l'IA</button>
+              <button id="skipRuleBtn" class="btn btn-ghost" type="button">Passer</button>
+            </div>
+            <div id="aiStatusBox" class="ai-status-box hidden" role="status" aria-live="polite"></div>
+          </section>
+
+          <section class="card rules-card">
+            <div class="card-heading">
+              <h2>Règles actives</h2>
+              <span id="rulesCount" class="badge">0</span>
+            </div>
+            <div id="rulesList" class="rules-list">
+              <p class="empty-state">Aucune règle personnalisée pour l'instant.<br />Le jeu commence aux échecs classiques.</p>
+            </div>
+          </section>
+
+          <section class="card history-card">
+            <div class="card-heading">
+              <h2>Historique</h2>
+              <span id="historyCount" class="badge">0</span>
+            </div>
+            <ol id="moveHistory" class="move-history"></ol>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="promotionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+    <div class="modal-box">
+      <p class="eyebrow">Promotion</p>
+      <h2 id="promotionTitle">Choisissez une pièce</h2>
+      <div class="promotion-choices" id="promotionChoices"></div>
+      <button id="cancelPromotionBtn" class="btn btn-ghost btn-sm" type="button">Annuler</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="client.js"></script>
+</body>
+</html>

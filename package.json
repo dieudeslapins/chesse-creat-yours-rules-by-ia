@@ -1,0 +1,20 @@
+{
+  "name": "regles-vivantes-echecs-lan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jeu d'échecs LAN multijoueur où chaque joueur peut écrire une nouvelle règle par tour, compilée et validée par un LLM.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "test": "node tests/engine.test.js && node tests/ai.test.js"
+  },
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
